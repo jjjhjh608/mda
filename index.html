@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>מערכת עזר לחובשים</title>
+    <style>
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212; color: #ffffff;
+            overflow: hidden; /* מונע גלילה */
+        }
+
+        /* מסך פתיחה למעבר למסך מלא */
+        #start-screen {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; width: 100vw; background-color: #1a1a1a; z-index: 1000; position: absolute;
+        }
+        .start-btn {
+            background-color: #d32f2f; color: white; border: none; padding: 20px 40px;
+            font-size: 24px; border-radius: 10px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        /* גריד 4 קוביות */
+        #app-grid {
+            display: none; /* יוסתר עד לחיצה על התחלה */
+            grid-template-columns: 50% 50%;
+            grid-template-rows: 50% 50%;
+            width: 100vw; height: 100vh;
+        }
+
+        .quadrant {
+            border: 1px solid #333; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 15px;
+            position: relative;
+        }
+
+        /* עיצוב טיימרים */
+        .timer-title { font-size: 1.2rem; margin-bottom: 10px; color: #aaaaaa; text-align: center;}
+        .timer-display { font-size: 4rem; font-weight: bold; margin-bottom: 15px; font-variant-numeric: tabular-nums;}
+        .timer-btn {
+            background-color: #388e3c; color: white; border: none; padding: 15px 30px;
+            font-size: 1.2rem; border-radius: 8px; cursor: pointer; width: 80%;
+        }
+        .timer-btn.stop { background-color: #f57c00; }
+
+        /* אזור הערות */
+        textarea {
+            width: 100%; height: 100%; background-color: #2a2a2a; color: white;
+            border: none; border-radius: 8px; padding: 15px; font-size: 1.2rem;
+            resize: none; outline: none; font-family: inherit;
+        }
+        textarea::placeholder { color: #888; }
+
+        /* אזור כלים (פנס/מצלמה) */
+        .tools-container { width: 100%; display: flex; flex-direction: column; gap: 15px; }
+        .tool-btn {
+            background-color: #1976d2; color: white; border: none; padding: 20px;
+            font-size: 1.5rem; border-radius: 8px; cursor: pointer; font-weight: bold;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .tool-btn.active { background-color: #ffeb3b; color: black; }
+        
+        /* קלט מצלמה נסתר */
+        #camera-input { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1 style="margin-bottom: 30px;">מערכת חובשים</h1>
+        <button class="start-btn" onclick="initApp()">היכנס למערכת</button>
+    </div>
+
+    <div id="app-grid">
+        <div class="quadrant" style="grid-column: 1; grid-row: 1;">
+            <div class="timer-title">טיימר 20 שניות</div>
+            <div class="timer-display" id="display-20">20</div>
+            <button class="timer-btn" id="btn-20" onclick="toggleTimer('20')">התחל</button>
+        </div>
+
+        <div class="quadrant" style="grid-column: 2; grid-row: 1;">
+            <div class="timer-title">טיימר 30 שניות</div>
+            <div class="timer-display" id="display-30">30</div>
+            <button class="timer-btn" id="btn-30" onclick="toggleTimer('30')">התחל</button>
+        </div>
+
+        <div class="quadrant" style="grid-column: 1; grid-row: 2;">
+            <textarea placeholder="הקלד הערות כאן... (מדדים, תרופות וכו')"></textarea>
+        </div>
+
+        <div class="quadrant" style="grid-column: 2; grid-row: 2;">
+            <div class="tools-container">
+                <button class="tool-btn" id="flashlight-btn" onclick="toggleFlashlight()">🔦 הדלק פנס</button>
+                <button class="tool-btn" onclick="openCamera()">📷 פתח מצלמה</button>
+                <input type="file" accept="image/*" capture="environment" id="camera-input">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ניהול מסך מלא והפעלה ---
+        function initApp() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) { elem.requestFullscreen(); }
+            else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); } // Safari
+            else if (elem.msRequestFullscreen) { elem.msRequestFullscreen(); } // IE11
+            
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('app-grid').style.display = 'grid';
+        }
+
+        // --- ניהול טיימרים ---
+        const timers = {
+            '20': { time: 20, current: 20, interval: null, isRunning: false },
+            '30': { time: 30, current: 30, interval: null, isRunning: false }
+        };
+
+        function toggleTimer(id) {
+            const timer = timers[id];
+            const display = document.getElementById(`display-${id}`);
+            const btn = document.getElementById(`btn-${id}`);
+
+            if (timer.isRunning) {
+                // עצור ואיפוס
+                clearInterval(timer.interval);
+                timer.isRunning = false;
+                timer.current = timer.time;
+                display.innerText = timer.current;
+                btn.innerText = "התחל";
+                btn.classList.remove('stop');
+                display.style.color = "white";
+            } else {
+                // התחל
+                timer.isRunning = true;
+                btn.innerText = "אפס ועצור";
+                btn.classList.add('stop');
+                
+                timer.interval = setInterval(() => {
+                    timer.current--;
+                    display.innerText = timer.current;
+                    
+                    if (timer.current <= 5) {
+                        display.style.color = "#ff5252"; // צבע אדום כשאוזל הזמן
+                    }
+
+                    if (timer.current <= 0) {
+                        clearInterval(timer.interval);
+                        display.innerText = "0";
+                        // אפשר להוסיף כאן צליל התראה אם רוצים
+                    }
+                }, 1000);
+            }
+        }
+
+        // --- ניהול מצלמה ---
+        function openCamera() {
+            // הדרך הכי טובה ברשת לפתוח את מצלמת המכשיר המובנית
+            document.getElementById('camera-input').click();
+        }
+
+        // --- ניהול פנס (Torch) ---
+        let track = null;
+        let isFlashlightOn = false;
+
+        async function toggleFlashlight() {
+            const btn = document.getElementById('flashlight-btn');
+            
+            try {
+                // אם עדיין לא ביקשנו גישה למצלמה
+                if (!track) {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: "environment" }
+                    });
+                    track = stream.getVideoTracks()[0];
+                }
+
+                const capabilities = track.getCapabilities();
+                
+                // בדיקה אם המכשיר בכלל תומך בהדלקת פנס מהדפדפן
+                if (!capabilities.torch) {
+                    alert('לצערנו, פדפן זה (או מכשיר זה) לא תומך בהדלקת פנס דרך אתר אינטרנט. נפוץ במכשירי אייפון.');
+                    return;
+                }
+
+                isFlashlightOn = !isFlashlightOn;
+                await track.applyConstraints({
+                    advanced: [{ torch: isFlashlightOn }]
+                });
+
+                if (isFlashlightOn) {
+                    btn.classList.add('active');
+                    btn.innerText = "🔦 כבה פנס";
+                } else {
+                    btn.classList.remove('active');
+                    btn.innerText = "🔦 הדלק פנס";
+                }
+
+            } catch (err) {
+                console.error("שגיאה בהפעלת הפנס: ", err);
+                alert("לא ניתן לגשת למצלמה. ודא שנתת הרשאות לדפדפן.");
+            }
+        }
+    </script>
+</body>
+</html>
