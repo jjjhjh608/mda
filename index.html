@@ -26,9 +26,10 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             grid-template-rows: 1fr 1fr;
-            gap: 8px;
-            padding: 8px;
+            gap: 10px;
+            padding: 10px;
             height: 100vh;
+            max-height: 100vh;
         }
 
         .box {
@@ -111,20 +112,27 @@
         }
 
         .alert-content {
-            background: #e53e3e;
+            background: #ff0000;
             color: white;
-            padding: 30px 40px;
+            padding: 40px 50px;
             border-radius: 20px;
-            font-size: 24px;
-            font-weight: 700;
+            font-size: 28px;
+            font-weight: 900;
             text-align: center;
-            animation: blink 0.5s ease-in-out infinite;
-            box-shadow: 0 0 40px rgba(229, 62, 62, 0.6);
+            animation: blink 0.4s ease-in-out infinite;
+            box-shadow: 0 0 60px rgba(255, 0, 0, 0.8);
+            border: 4px solid white;
         }
 
         @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
+            0%, 100% { 
+                opacity: 1; 
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 0.3; 
+                transform: scale(1.05);
+            }
         }
 
         /* Calculator Overlay */
@@ -499,14 +507,14 @@
             <div class="calc-display" id="calcDisplay">0</div>
             <div class="calc-buttons">
                 <button class="calc-btn clear" onclick="calcClear()">C</button>
-                <button class="calc-btn operator" onclick="calcAppend('(')">(</button>
-                <button class="calc-btn operator" onclick="calcAppend(')')">)</button>
+                <button class="calc-btn operator" onclick="calcAppend('×')">×</button>
                 <button class="calc-btn operator" onclick="calcAppend('÷')">÷</button>
+                <button class="calc-btn operator" onclick="calcBackspace()">⌫</button>
                 
                 <button class="calc-btn" onclick="calcAppend('7')">7</button>
                 <button class="calc-btn" onclick="calcAppend('8')">8</button>
                 <button class="calc-btn" onclick="calcAppend('9')">9</button>
-                <button class="calc-btn operator" onclick="calcAppend('×')">×</button>
+                <button class="calc-btn operator" onclick="calcAppend('+')">+</button>
                 
                 <button class="calc-btn" onclick="calcAppend('4')">4</button>
                 <button class="calc-btn" onclick="calcAppend('5')">5</button>
@@ -516,13 +524,10 @@
                 <button class="calc-btn" onclick="calcAppend('1')">1</button>
                 <button class="calc-btn" onclick="calcAppend('2')">2</button>
                 <button class="calc-btn" onclick="calcAppend('3')">3</button>
-                <button class="calc-btn operator" onclick="calcAppend('+')">+</button>
-                
-                <button class="calc-btn" onclick="calcAppend('0')">0</button>
-                <button class="calc-btn" onclick="calcAppend('.')">.</button>
                 <button class="calc-btn equals" onclick="calcEquals()">=</button>
-                <button class="calc-btn operator" onclick="calcBackspace()">⌫</button>
                 
+                <button class="calc-btn" onclick="calcAppend('0')" style="grid-column: span 2;">0</button>
+                <button class="calc-btn" onclick="calcAppend('.')">.</button>
                 <button class="calc-btn close" onclick="closeCalculator()">סגור</button>
             </div>
         </div>
@@ -552,6 +557,32 @@
         let metronomeInterval = null;
         let metronomeAudioContext = null;
         let capturedPhotos = [];
+        let wakeLock = null;
+
+        // Request wake lock to keep screen on
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    console.log('Wake Lock activated');
+                }
+            } catch (err) {
+                console.log('Wake Lock error:', err);
+            }
+        }
+
+        // Release wake lock
+        async function releaseWakeLock() {
+            if (wakeLock !== null) {
+                try {
+                    await wakeLock.release();
+                    wakeLock = null;
+                    console.log('Wake Lock released');
+                } catch (err) {
+                    console.log('Wake Lock release error:', err);
+                }
+            }
+        }
 
         // Load saved notes on startup
         window.addEventListener('load', () => {
@@ -578,6 +609,14 @@
         document.getElementById('pulseTimer').addEventListener('click', () => {
             if (pulseTimerInterval) return; // Already running
             
+            // Keep screen on during measurement
+            requestWakeLock();
+            
+            // Vibrate on start
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+            
             pulseSeconds = 15;
             const display = document.getElementById('pulseDisplay');
             display.classList.add('running');
@@ -589,9 +628,20 @@
                 pulseSeconds--;
                 display.textContent = pulseSeconds;
                 
+                // Vibrate at 5 second mark
                 if (pulseSeconds === 10) {
                     // Hide alert after 5 seconds
                     document.getElementById('alertOverlay').classList.remove('show');
+                    if (navigator.vibrate) {
+                        navigator.vibrate(50);
+                    }
+                }
+                
+                // Vibrate countdown for last 3 seconds
+                if (pulseSeconds <= 3 && pulseSeconds > 0) {
+                    if (navigator.vibrate) {
+                        navigator.vibrate(50);
+                    }
                 }
                 
                 if (pulseSeconds === 0) {
@@ -599,6 +649,15 @@
                     pulseTimerInterval = null;
                     display.classList.remove('running');
                     display.textContent = '15';
+                    
+                    // Release wake lock
+                    releaseWakeLock();
+                    
+                    // Sound and vibration on complete
+                    playCompletionSound();
+                    if (navigator.vibrate) {
+                        navigator.vibrate([100, 50, 100]);
+                    }
                     
                     // Show calculator
                     showCalculator();
@@ -610,6 +669,14 @@
         document.getElementById('breathingTimer').addEventListener('click', () => {
             if (breathingTimerInterval) return; // Already running
             
+            // Keep screen on during measurement
+            requestWakeLock();
+            
+            // Vibrate on start
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+            
             breathingSeconds = 30;
             const display = document.getElementById('breathingDisplay');
             display.classList.add('running');
@@ -618,11 +685,27 @@
                 breathingSeconds--;
                 display.textContent = breathingSeconds;
                 
+                // Vibrate countdown for last 3 seconds
+                if (breathingSeconds <= 3 && breathingSeconds > 0) {
+                    if (navigator.vibrate) {
+                        navigator.vibrate(50);
+                    }
+                }
+                
                 if (breathingSeconds === 0) {
                     clearInterval(breathingTimerInterval);
                     breathingTimerInterval = null;
                     display.classList.remove('running');
                     display.textContent = '30';
+                    
+                    // Release wake lock
+                    releaseWakeLock();
+                    
+                    // Sound and vibration on complete
+                    playCompletionSound();
+                    if (navigator.vibrate) {
+                        navigator.vibrate([100, 50, 100]);
+                    }
                     
                     // Show calculator
                     showCalculator();
@@ -809,6 +892,31 @@
                 clearInterval(metronomeInterval);
                 metronomeInterval = null;
             }
+        }
+
+        function playCompletionSound() {
+            if (!metronomeAudioContext) {
+                metronomeAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            // Play three beeps
+            [0, 0.15, 0.3].forEach((delay) => {
+                const oscillator = metronomeAudioContext.createOscillator();
+                const gainNode = metronomeAudioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(metronomeAudioContext.destination);
+                
+                oscillator.frequency.value = 1000;
+                oscillator.type = 'sine';
+                
+                const startTime = metronomeAudioContext.currentTime + delay;
+                gainNode.gain.setValueAtTime(0.3, startTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.1);
+                
+                oscillator.start(startTime);
+                oscillator.stop(startTime + 0.1);
+            });
         }
 
         function playMetronomeSound() {
