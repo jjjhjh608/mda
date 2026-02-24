@@ -3,226 +3,173 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>מערכת עזר לחובשים - Pro</title>
+    <title>מערכת מבצעית - חובשים</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        :root {
-            --bg-dark: #0f172a;
-            --panel-bg: #1e293b;
-            --text-main: #f8fafc;
-            --accent-blue: #3b82f6;
-            --accent-red: #ef4444;
-            --accent-green: #10b981;
-            --border-color: #334155;
-        }
-
-        * { box-sizing: border-box; touch-action: manipulation; } /* מונע זום מגעיל בלחיצות כפולות */
+        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap');
+        body { font-family: 'Heebo', sans-serif; touch-action: manipulation; }
+        .timer-num { font-variant-numeric: tabular-nums; }
         
-        body, html {
-            margin: 0; padding: 0; width: 100%; height: 100%;
-            font-family: system-ui, -apple-system, sans-serif;
-            background-color: var(--bg-dark); color: var(--text-main);
-            overflow: hidden;
+        /* אנימציית הבהוב */
+        @keyframes pulse-alert {
+            0%, 100% { background-color: rgba(239, 68, 68, 0.9); box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); }
+            50% { background-color: rgba(239, 68, 68, 0.3); box-shadow: none; }
         }
-
-        /* מסך התחלה */
-        #start-screen {
-            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            z-index: 9999;
-        }
-        .start-btn {
-            background-color: var(--accent-red); color: white; border: none; padding: 20px 50px;
-            font-size: 28px; border-radius: 50px; font-weight: bold; cursor: pointer;
-            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4); text-transform: uppercase;
-        }
-
-        /* גריד ראשי */
-        #app-grid {
-            display: none; width: 100vw; height: 100vh;
-            grid-template-columns: 50% 50%; grid-template-rows: 50% 50%;
-        }
-
-        .quadrant {
-            border: 1px solid var(--border-color); background-color: rgba(30, 41, 59, 0.5);
-            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-            padding: 10px; position: relative;
-        }
-
-        /* טיימרים */
-        .timer-header { font-size: 1.2rem; color: #94a3b8; margin-top: 10px; font-weight: 600;}
-        .timer-display { font-size: 5rem; font-weight: 800; margin: 10px 0; font-variant-numeric: tabular-nums; line-height: 1;}
-        .timer-btn {
-            background-color: var(--accent-green); color: white; border: none; padding: 15px;
-            font-size: 1.3rem; border-radius: 12px; cursor: pointer; width: 90%; font-weight: bold;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
-        }
-        .timer-btn.stop { background-color: var(--accent-red); }
-
-        /* התראה מהבהבת סדיר ונימוש */
-        #pulse-alert {
-            position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%);
-            background-color: rgba(239, 68, 68, 0.9); color: white; padding: 10px 20px;
-            border-radius: 8px; font-size: 1.5rem; font-weight: bold; text-align: center;
-            width: 90%; z-index: 10; display: none;
-            animation: blink 0.5s infinite alternate; box-shadow: 0 0 20px rgba(239, 68, 68, 0.8);
-        }
-        @keyframes blink { from { opacity: 1; } to { opacity: 0.2; } }
-
-        /* הערות */
-        .notes-container { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 5px; }
-        textarea {
-            flex-grow: 1; background-color: #0f172a; color: white; border: 1px solid var(--border-color);
-            border-radius: 8px; padding: 10px; font-size: 1.2rem; resize: none; outline: none;
-        }
-        .reset-btn {
-            background-color: #64748b; color: white; border: none; padding: 10px; border-radius: 8px;
-            font-size: 1rem; font-weight: bold; width: 100%; margin-top: 5px;
-        }
-
-        /* כלים (מצלמה, פנס, מטרונום) */
-        .tools-container { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 8px; justify-content: space-between; }
-        .tool-btn {
-            flex: 1; background-color: var(--panel-bg); color: white; border: 1px solid var(--border-color);
-            border-radius: 8px; font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-        .tool-btn.active { background-color: #eab308; color: black; border-color: #ca8a04; }
+        .alert-blink { animation: pulse-alert 0.8s infinite; }
         
-        .metronome-controls { display: flex; flex-direction: column; align-items: center; width: 100%; background: #0f172a; padding: 5px; border-radius: 8px;}
-        .metronome-controls input { width: 90%; }
-        
-        #camera-preview { width: 100%; height: 40px; object-fit: cover; border-radius: 4px; display: none; margin-top: -5px;}
-
-        /* מחשבון קופץ (מודאל) */
-        #calc-modal {
-            display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
-            background-color: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center;
-        }
-        .calc-container {
-            background: var(--panel-bg); border-radius: 15px; padding: 20px; width: 90%; max-width: 400px;
-            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); border: 1px solid var(--border-color);
-        }
-        .calc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-        .calc-title { font-size: 1.5rem; color: var(--accent-blue); font-weight: bold; margin: 0; }
-        .calc-close { background: none; border: none; color: white; font-size: 2rem; line-height: 1; padding: 0; }
-        .calc-display {
-            background: #0f172a; color: white; font-size: 2.5rem; text-align: left; padding: 15px;
-            border-radius: 10px; margin-bottom: 15px; min-height: 70px; word-break: break-all;
-        }
-        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-        .calc-btn {
-            background: #334155; color: white; border: none; padding: 15px 0; font-size: 1.5rem;
-            border-radius: 10px; font-weight: bold;
-        }
-        .calc-btn.op { background: var(--accent-blue); }
-        .calc-btn.clear { background: var(--accent-red); }
-        .calc-btn.eq { background: var(--accent-green); }
+        /* הסתרת פס גלילה */
+        textarea::-webkit-scrollbar { width: 8px; }
+        textarea::-webkit-scrollbar-track { background: #1e293b; }
+        textarea::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
     </style>
 </head>
-<body>
+<body class="bg-slate-900 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
 
-    <div id="start-screen">
-        <button class="start-btn" onclick="initApp()">מערכת מבצעית</button>
-        <p style="margin-top: 20px; color: #94a3b8;">לחץ להתחלה ומעבר למסך מלא</p>
+    <div id="start-screen" class="absolute inset-0 z-50 bg-slate-900 flex flex-col items-center justify-center">
+        <div class="bg-blue-600 p-4 rounded-2xl mb-6 shadow-[0_0_30px_rgba(37,99,235,0.4)]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+        </div>
+        <h1 class="text-3xl font-bold mb-8 text-white">מערכת חובשים בשטח</h1>
+        <button onclick="initApp()" class="bg-emerald-500 hover:bg-emerald-400 text-white text-2xl font-bold py-4 px-10 rounded-full shadow-lg transition-transform transform active:scale-95">
+            היכנס למערכת
+        </button>
     </div>
 
-    <div id="app-grid">
-        <div class="quadrant" style="grid-column: 1; grid-row: 1;">
-            <div class="timer-header">דופק (15 ש')</div>
-            <div class="timer-display" id="display-15">15</div>
-            <button class="timer-btn" id="btn-15" onclick="toggleTimer(15)">התחל ספירה</button>
-            <div id="pulse-alert">שים לב האם סדיר ונימוש!</div>
-        </div>
+    <header class="flex justify-between items-center p-3 bg-slate-800 border-b border-slate-700 shadow-md z-10">
+        <div class="font-bold text-xl text-blue-400">MEDIC<span class="text-white">PRO</span></div>
+        <button onclick="resetPatient()" class="bg-red-500/20 text-red-400 border border-red-500/50 px-4 py-1.5 rounded-lg font-bold text-sm flex items-center gap-2 active:bg-red-500 active:text-white transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            מטופל חדש (אפס נתונים)
+        </button>
+    </header>
 
-        <div class="quadrant" style="grid-column: 2; grid-row: 1;">
-            <div class="timer-header">נשימה (30 ש')</div>
-            <div class="timer-display" id="display-30">30</div>
-            <button class="timer-btn" id="btn-30" onclick="toggleTimer(30)">התחל ספירה</button>
-        </div>
-
-        <div class="quadrant" style="grid-column: 1; grid-row: 2;">
-            <div class="notes-container">
-                <textarea id="medic-notes" placeholder="הערות, מדדים, תרופות..."></textarea>
-                <button class="reset-btn" onclick="resetPatient()">נקה למטופל חדש</button>
+    <main class="flex-1 p-2 grid grid-cols-2 grid-rows-2 gap-2">
+        
+        <div class="bg-slate-800 rounded-2xl p-4 flex flex-col items-center relative border border-slate-700 shadow-sm">
+            <div id="pulse-alert" class="hidden absolute top-2 w-[90%] py-1 rounded-md text-center text-white font-bold text-sm alert-blink z-10">
+                שים לב - סדיר ונימוש?
             </div>
+            <h2 class="text-slate-400 font-semibold mt-4">דופק (15 ש')</h2>
+            <div id="display-15" class="timer-num text-7xl font-extrabold text-white my-auto tracking-tighter">15</div>
+            <button id="btn-15" onclick="toggleTimer(15)" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl shadow-md active:bg-emerald-700 text-lg transition-colors">
+                התחל
+            </button>
         </div>
 
-        <div class="quadrant" style="grid-column: 2; grid-row: 2;">
-            <div class="tools-container">
-                <button class="tool-btn" id="flashlight-btn" onclick="toggleFlashlight()">🔦 פנס (אישונים)</button>
-                
-                <button class="tool-btn" onclick="document.getElementById('camera-input').click()">📷 צלם מוניטור</button>
-                <input type="file" accept="image/*" capture="environment" id="camera-input" style="display: none;">
-                <img id="camera-preview" alt="תצוגה מקדימה">
+        <div class="bg-slate-800 rounded-2xl p-4 flex flex-col items-center relative border border-slate-700 shadow-sm">
+            <h2 class="text-slate-400 font-semibold mt-4">נשימות (30 ש')</h2>
+            <div id="display-30" class="timer-num text-7xl font-extrabold text-white my-auto tracking-tighter">30</div>
+            <button id="btn-30" onclick="toggleTimer(30)" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-md active:bg-blue-700 text-lg transition-colors">
+                התחל
+            </button>
+        </div>
 
-                <div class="metronome-controls">
-                    <button class="tool-btn" id="metro-btn" style="width: 100%; margin-bottom: 5px;" onclick="toggleMetronome()">🎵 מטרונום (<span id="bpm-val">100</span>)</button>
-                    <input type="range" id="bpm-slider" min="60" max="140" value="100" oninput="updateBPM(this.value)">
+        <div class="bg-slate-800 rounded-2xl p-2 flex flex-col border border-slate-700 shadow-sm relative">
+            <h2 class="text-slate-400 font-semibold text-center mb-1 text-sm">מדדים והערות</h2>
+            <textarea id="medic-notes" class="flex-1 w-full bg-slate-900/50 text-white rounded-xl p-3 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none" placeholder="הקלד כאן..."></textarea>
+        </div>
+
+        <div class="bg-slate-800 rounded-2xl p-2 flex flex-col gap-2 border border-slate-700 shadow-sm justify-between">
+            
+            <div class="flex gap-2 h-1/2">
+                <button onclick="document.getElementById('camera-input').click()" class="flex-1 bg-slate-700 rounded-xl flex flex-col items-center justify-center gap-1 active:bg-slate-600 transition-colors">
+                    <span class="text-2xl">📸</span>
+                    <span class="text-xs font-bold text-slate-300">צלם מוניטור</span>
+                </button>
+                <input type="file" accept="image/*" capture="environment" id="camera-input" class="hidden">
+                
+                <button onclick="openGallery()" class="flex-1 bg-slate-700 rounded-xl flex flex-col items-center justify-center gap-1 active:bg-slate-600 transition-colors relative">
+                    <span class="text-2xl">🖼️</span>
+                    <span class="text-xs font-bold text-slate-300">שמורות</span>
+                    <span id="gallery-badge" class="absolute top-2 right-2 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
+                </button>
+            </div>
+
+            <div class="flex gap-2 h-1/2">
+                 <button id="flashlight-btn" onclick="toggleFlashlight()" class="flex-1 bg-slate-700 rounded-xl flex flex-col items-center justify-center gap-1 active:bg-slate-600 transition-colors">
+                    <span class="text-2xl">🔦</span>
+                    <span class="text-xs font-bold text-slate-300">פנס</span>
+                </button>
+
+                <div class="flex-1 bg-slate-900 rounded-xl flex flex-col items-center justify-center p-1 border border-slate-700">
+                    <div class="flex items-center justify-between w-full px-1 mb-1">
+                        <button onclick="changeBPM(-5)" class="bg-slate-700 text-white w-6 h-6 rounded-full font-bold flex items-center justify-center">-</button>
+                        <span id="bpm-val" class="font-bold text-sm text-blue-400">100</span>
+                        <button onclick="changeBPM(5)" class="bg-slate-700 text-white w-6 h-6 rounded-full font-bold flex items-center justify-center">+</button>
+                    </div>
+                    <button id="metro-btn" onclick="toggleMetronome()" class="w-full bg-slate-700 text-white text-xs font-bold py-1.5 rounded-lg active:bg-slate-600">
+                        הפעל מטרונום
+                    </button>
                 </div>
             </div>
         </div>
+    </main>
+
+    <div id="calc-modal" class="hidden absolute inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-slate-800 rounded-3xl p-5 w-full max-w-sm border border-slate-700 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="calc-title" class="text-xl font-bold text-emerald-400">חישוב מדדים</h2>
+                <button onclick="closeCalc()" class="text-slate-400 hover:text-white text-3xl leading-none">&times;</button>
+            </div>
+            <div id="calc-display" class="bg-slate-900 text-white text-4xl font-bold p-4 rounded-xl mb-4 min-h-[80px] text-left overflow-x-auto tracking-wider border border-slate-700"></div>
+            
+            <div class="grid grid-cols-4 gap-3" dir="ltr">
+                <button onclick="calcInput('7')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">7</button>
+                <button onclick="calcInput('8')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">8</button>
+                <button onclick="calcInput('9')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">9</button>
+                <button onclick="calcInput('/')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">÷</button>
+                
+                <button onclick="calcInput('4')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">4</button>
+                <button onclick="calcInput('5')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">5</button>
+                <button onclick="calcInput('6')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">6</button>
+                <button onclick="calcInput('*')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">×</button>
+                
+                <button onclick="calcInput('1')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">1</button>
+                <button onclick="calcInput('2')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">2</button>
+                <button onclick="calcInput('3')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">3</button>
+                <button onclick="calcInput('-')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">-</button>
+                
+                <button onclick="calcInput('C')" class="bg-red-500 active:bg-red-400 text-white text-xl font-bold py-4 rounded-xl shadow-sm">C</button>
+                <button onclick="calcInput('0')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">0</button>
+                <button onclick="calcInput('=')" class="bg-emerald-500 active:bg-emerald-400 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">=</button>
+                <button onclick="calcInput('+')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">+</button>
+            </div>
+        </div>
     </div>
 
-    <div id="calc-modal">
-        <div class="calc-container">
-            <div class="calc-header">
-                <h2 class="calc-title">חישוב מדדים</h2>
-                <button class="calc-close" onclick="closeCalc()">&times;</button>
-            </div>
-            <div class="calc-display" id="calc-display"></div>
-            <div class="calc-grid">
-                <button class="calc-btn clear" onclick="calcInput('C')">C</button>
-                <button class="calc-btn" onclick="calcInput('(')">(</button>
-                <button class="calc-btn" onclick="calcInput(')')">)</button>
-                <button class="calc-btn op" onclick="calcInput('/')">÷</button>
-                
-                <button class="calc-btn" onclick="calcInput('7')">7</button>
-                <button class="calc-btn" onclick="calcInput('8')">8</button>
-                <button class="calc-btn" onclick="calcInput('9')">9</button>
-                <button class="calc-btn op" onclick="calcInput('*')">×</button>
-                
-                <button class="calc-btn" onclick="calcInput('4')">4</button>
-                <button class="calc-btn" onclick="calcInput('5')">5</button>
-                <button class="calc-btn" onclick="calcInput('6')">6</button>
-                <button class="calc-btn op" onclick="calcInput('-')">-</button>
-                
-                <button class="calc-btn" onclick="calcInput('1')">1</button>
-                <button class="calc-btn" onclick="calcInput('2')">2</button>
-                <button class="calc-btn" onclick="calcInput('3')">3</button>
-                <button class="calc-btn op" onclick="calcInput('+')">+</button>
-                
-                <button class="calc-btn" style="grid-column: span 2;" onclick="calcInput('0')">0</button>
-                <button class="calc-btn" onclick="calcInput('.')">.</button>
-                <button class="calc-btn eq" onclick="calcInput('=')">=</button>
-            </div>
+    <div id="gallery-modal" class="hidden absolute inset-0 bg-slate-900 z-50 flex flex-col p-4">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-white">תמונות (מטופל נוכחי)</h2>
+            <button onclick="closeGallery()" class="text-slate-400 hover:text-white text-3xl leading-none">&times;</button>
+        </div>
+        <div id="gallery-container" class="flex-1 overflow-y-auto grid grid-cols-1 gap-4 pb-4">
+            <div id="empty-gallery" class="text-slate-500 text-center mt-10">אין תמונות שמורות</div>
         </div>
     </div>
 
     <script>
-        // --- אתחול ומסך מלא ---
+        // --- אתחול ---
         function initApp() {
             const elem = document.documentElement;
             if (elem.requestFullscreen) elem.requestFullscreen();
             document.getElementById('start-screen').style.display = 'none';
-            document.getElementById('app-grid').style.display = 'grid';
             
-            // טעינת הערות שמורות
+            // טעינת הערות
             const savedNotes = localStorage.getItem('medicNotes');
             if(savedNotes) document.getElementById('medic-notes').value = savedNotes;
         }
 
-        // --- שמירת הערות אוטומטית ---
-        document.getElementById('medic-notes').addEventListener('input', function(e) {
+        document.getElementById('medic-notes').addEventListener('input', e => {
             localStorage.setItem('medicNotes', e.target.value);
         });
 
-        // --- איפוס מטופל ---
+        // --- מטופל חדש (איפוס) ---
         function resetPatient() {
-            if(confirm("האם לאפס את כל הנתונים למטופל חדש?")) {
+            if(confirm("האם למחוק את כל הנתונים, ההערות והתמונות למטופל חדש?")) {
                 localStorage.removeItem('medicNotes');
                 document.getElementById('medic-notes').value = '';
-                document.getElementById('camera-preview').style.display = 'none';
-                document.getElementById('camera-preview').src = '';
+                savedImages = [];
+                updateGalleryUI();
                 if(isMetronomeOn) toggleMetronome();
                 resetTimer(15);
                 resetTimer(30);
@@ -237,11 +184,8 @@
 
         function toggleTimer(id) {
             const timer = timers[id];
-            if (timer.isRunning) {
-                resetTimer(id);
-            } else {
-                startTimer(id);
-            }
+            if (timer.isRunning) resetTimer(id);
+            else startTimer(id);
         }
 
         function startTimer(id) {
@@ -252,26 +196,24 @@
             
             timer.isRunning = true;
             btn.innerText = "עצור ספירה";
-            btn.classList.add('stop');
-            display.style.color = "white";
+            btn.classList.replace('bg-emerald-600', 'bg-red-500');
+            btn.classList.replace('bg-blue-600', 'bg-red-500');
 
             timer.interval = setInterval(() => {
                 timer.current--;
                 display.innerText = timer.current;
 
-                // התראת סדיר ונימוש לטיימר 15 שניות (מופיע בין 15 ל-10)
+                // הבהוב סדיר ונימוש (בין שניה 15 ל-10 בדופק)
                 if(id === 15) {
-                    if(timer.current <= 15 && timer.current > 10) {
-                        alertBox.style.display = 'block';
-                    } else {
-                        alertBox.style.display = 'none';
-                    }
+                    if(timer.current <= 15 && timer.current > 10) alertBox.classList.remove('hidden');
+                    else alertBox.classList.add('hidden');
                 }
 
-                // סיום טיימר
                 if (timer.current <= 0) {
                     resetTimer(id);
-                    openCalc(); // פתיחת מחשבון כשנגמר הזמן
+                    // פתיחת המחשבון עם כיתוב מתאים
+                    if(id === 15) openCalc("חישוב דופק (הכפל ב-4)");
+                    if(id === 30) openCalc("חישוב נשימות (הכפל ב-2)");
                 }
             }, 1000);
         }
@@ -283,50 +225,90 @@
             timer.current = id;
             document.getElementById(`display-${id}`).innerText = id;
             const btn = document.getElementById(`btn-${id}`);
-            btn.innerText = "התחל ספירה";
-            btn.classList.remove('stop');
-            if(id === 15) document.getElementById('pulse-alert').style.display = 'none';
+            btn.innerText = "התחל";
+            if(id === 15) {
+                btn.classList.replace('bg-red-500', 'bg-emerald-600');
+                document.getElementById('pulse-alert').classList.add('hidden');
+            }
+            if(id === 30) btn.classList.replace('bg-red-500', 'bg-blue-600');
         }
 
-        // --- מחשבון קופץ ---
+        // --- מחשבון ---
         let calcExpression = "";
         const calcDisplay = document.getElementById('calc-display');
 
-        function openCalc() { document.getElementById('calc-modal').style.display = 'flex'; }
-        function closeCalc() { document.getElementById('calc-modal').style.display = 'none'; calcExpression = ""; updateCalcDisplay(); }
+        function openCalc(title) { 
+            document.getElementById('calc-title').innerText = title;
+            document.getElementById('calc-modal').classList.remove('hidden'); 
+        }
+        function closeCalc() { 
+            document.getElementById('calc-modal').classList.add('hidden'); 
+            calcExpression = ""; updateCalcDisplay(); 
+        }
         
         function calcInput(val) {
             if(val === 'C') calcExpression = "";
             else if(val === '=') {
-                try { 
-                    // שימוש בפונקציה בטוחה יחסית לחישוב מחרוזת מתמטית
-                    calcExpression = String(new Function('return ' + calcExpression)()); 
-                } 
-                catch(e) { calcExpression = "Error"; }
+                try { calcExpression = String(new Function('return ' + calcExpression)()); } 
+                catch(e) { calcExpression = "Err"; }
             }
             else {
-                if(calcExpression === "Error") calcExpression = "";
+                if(calcExpression === "Err") calcExpression = "";
                 calcExpression += val;
             }
             updateCalcDisplay();
         }
         function updateCalcDisplay() { calcDisplay.innerText = calcExpression || "0"; }
 
-        // --- תצוגת מצלמה (מוניטור) ---
+        // --- גלריה ומצלמה ---
+        let savedImages = [];
+        
         document.getElementById('camera-input').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if(file) {
                 const reader = new FileReader();
-                reader.onload = function(e) {
-                    const img = document.getElementById('camera-preview');
-                    img.src = e.target.result;
-                    img.style.display = 'block';
+                reader.onload = function(event) {
+                    savedImages.push(event.target.result);
+                    updateGalleryUI();
                 }
                 reader.readAsDataURL(file);
             }
         });
 
-        // --- מטרונום (סאונד) ---
+        function updateGalleryUI() {
+            const badge = document.getElementById('gallery-badge');
+            if(savedImages.length > 0) {
+                badge.innerText = savedImages.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function openGallery() {
+            document.getElementById('gallery-modal').classList.remove('hidden');
+            const container = document.getElementById('gallery-container');
+            const emptyTxt = document.getElementById('empty-gallery');
+            
+            // ניקוי קונטיינר למעט טקסט ריק
+            container.innerHTML = '';
+            
+            if(savedImages.length === 0) {
+                container.appendChild(emptyTxt);
+                emptyTxt.style.display = 'block';
+            } else {
+                savedImages.forEach((imgSrc, index) => {
+                    const img = document.createElement('img');
+                    img.src = imgSrc;
+                    img.className = 'w-full rounded-xl border border-slate-700 shadow-lg';
+                    container.appendChild(img);
+                });
+            }
+        }
+
+        function closeGallery() { document.getElementById('gallery-modal').classList.add('hidden'); }
+
+        // --- מטרונום מתקדם ---
         let audioCtx;
         let metronomeInterval;
         let isMetronomeOn = false;
@@ -343,9 +325,13 @@
             osc.start(); osc.stop(audioCtx.currentTime + 0.1);
         }
 
-        function updateBPM(val) {
-            currentBPM = val;
-            document.getElementById('bpm-val').innerText = val;
+        function changeBPM(amount) {
+            currentBPM += amount;
+            if(currentBPM < 40) currentBPM = 40;
+            if(currentBPM > 180) currentBPM = 180;
+            document.getElementById('bpm-val').innerText = currentBPM;
+            
+            // עדכון הקצב בזמן אמת אם פועל
             if(isMetronomeOn) {
                 clearInterval(metronomeInterval);
                 metronomeInterval = setInterval(playClick, 60000 / currentBPM);
@@ -357,17 +343,19 @@
             if(isMetronomeOn) {
                 clearInterval(metronomeInterval);
                 isMetronomeOn = false;
-                btn.classList.remove('active');
+                btn.innerText = "הפעל מטרונום";
+                btn.classList.replace('bg-blue-600', 'bg-slate-700');
             } else {
                 if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-                playClick(); // קליק ראשון מידי
+                playClick(); 
                 metronomeInterval = setInterval(playClick, 60000 / currentBPM);
                 isMetronomeOn = true;
-                btn.classList.add('active');
+                btn.innerText = "עצור מטרונום";
+                btn.classList.replace('bg-slate-700', 'bg-blue-600');
             }
         }
 
-        // --- פנס (קוד אגרסיבי לאנדרואיד) ---
+        // --- פנס ---
         let track = null;
         let isFlashlightOn = false;
 
@@ -383,10 +371,10 @@
                 isFlashlightOn = !isFlashlightOn;
                 await track.applyConstraints({ advanced: [{ torch: isFlashlightOn }] });
                 
-                if (isFlashlightOn) { btn.classList.add('active'); } 
-                else { btn.classList.remove('active'); }
+                if (isFlashlightOn) btn.classList.replace('bg-slate-700', 'bg-yellow-500');
+                else btn.classList.replace('bg-yellow-500', 'bg-slate-700');
             } catch (err) {
-                alert("לא ניתן להפעיל פנס דרך הדפדפן במכשיר זה (ייתכן שזו הגבלת אייפון או דפדפן).");
+                alert("לא ניתן להדליק את הפנס (ייתכן שהדפדפן או המכשיר חוסמים זאת).");
             }
         }
     </script>
