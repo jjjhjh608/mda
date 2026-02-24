@@ -3,379 +3,843 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>מערכת מבצעית - חובשים</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>מערכת סיוע לחובשים</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap');
-        body { font-family: 'Heebo', sans-serif; touch-action: manipulation; }
-        .timer-num { font-variant-numeric: tabular-nums; }
-        
-        /* אנימציית הבהוב */
-        @keyframes pulse-alert {
-            0%, 100% { background-color: rgba(239, 68, 68, 0.9); box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); }
-            50% { background-color: rgba(239, 68, 68, 0.3); box-shadow: none; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
-        .alert-blink { animation: pulse-alert 0.8s infinite; }
-        
-        /* הסתרת פס גלילה */
-        textarea::-webkit-scrollbar { width: 8px; }
-        textarea::-webkit-scrollbar-track { background: #1e293b; }
-        textarea::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 8px;
+            padding: 8px;
+            height: 100vh;
+        }
+
+        .box {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Timer Styles */
+        .timer-box {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .timer-box:active {
+            transform: scale(0.98);
+        }
+
+        .timer-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        .timer-display {
+            font-size: 56px;
+            font-weight: 700;
+            color: #2d3748;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        .timer-display.running {
+            color: #e53e3e;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .timer-instruction {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* Alert Overlay */
+        .alert-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        .alert-overlay.show {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .alert-content {
+            background: #e53e3e;
+            color: white;
+            padding: 30px 40px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            animation: blink 0.5s ease-in-out infinite;
+            box-shadow: 0 0 40px rgba(229, 62, 62, 0.6);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Calculator Overlay */
+        .calculator-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            animation: fadeIn 0.3s;
+        }
+
+        .calculator-overlay.show {
+            display: flex;
+        }
+
+        .calculator {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .calc-display {
+            background: #2d3748;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 36px;
+            text-align: left;
+            margin-bottom: 16px;
+            min-height: 60px;
+            font-variant-numeric: tabular-nums;
+            word-wrap: break-word;
+        }
+
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .calc-btn {
+            padding: 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 24px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #edf2f7;
+            color: #2d3748;
+        }
+
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+
+        .calc-btn.operator {
+            background: #667eea;
+            color: white;
+        }
+
+        .calc-btn.equals {
+            background: #48bb78;
+            color: white;
+        }
+
+        .calc-btn.clear {
+            background: #e53e3e;
+            color: white;
+        }
+
+        .calc-btn.close {
+            background: #4a5568;
+            color: white;
+            grid-column: span 2;
+        }
+
+        /* Notes Area */
+        .notes-box {
+            justify-content: flex-start;
+        }
+
+        .notes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .notes-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .clear-btn {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:active {
+            transform: scale(0.95);
+        }
+
+        .notes-textarea {
+            width: 100%;
+            flex: 1;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 13px;
+            resize: none;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .notes-textarea:focus {
+            border-color: #667eea;
+        }
+
+        /* Tools Box */
+        .tools-box {
+            gap: 8px;
+        }
+
+        .tool-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tool-btn:active {
+            transform: scale(0.98);
+        }
+
+        .tool-btn.flashlight {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            color: #2d3748;
+        }
+
+        .tool-btn.flashlight.active {
+            background: linear-gradient(135deg, #ffed4e 0%, #fff9c4 100%);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .tool-btn.camera {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tool-btn.metronome {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .tool-btn.metronome.active {
+            animation: metronomeBeat 0.6s ease-in-out infinite;
+        }
+
+        @keyframes metronomeBeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Metronome Controls */
+        .metronome-controls {
+            display: none;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .metronome-controls.show {
+            display: block;
+        }
+
+        .bpm-display {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .bpm-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .bpm-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f5576c;
+            cursor: pointer;
+        }
+
+        .bpm-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f5576c;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Camera Modal */
+        .camera-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: black;
+            display: none;
+            flex-direction: column;
+            z-index: 1001;
+        }
+
+        .camera-modal.show {
+            display: flex;
+        }
+
+        .camera-video {
+            flex: 1;
+            width: 100%;
+            object-fit: cover;
+        }
+
+        .camera-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+        }
+
+        .camera-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 4px solid white;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .camera-btn.capture {
+            background: white;
+        }
+
+        .camera-btn:active {
+            transform: scale(0.9);
+        }
+
+        .photos-grid {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 5px;
+            flex-direction: column;
+        }
+
+        .photo-thumb {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid white;
+            cursor: pointer;
+        }
+
+        /* Icons */
+        .icon {
+            font-size: 24px;
+        }
     </style>
 </head>
-<body class="bg-slate-900 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
-
-    <div id="start-screen" class="absolute inset-0 z-50 bg-slate-900 flex flex-col items-center justify-center">
-        <div class="bg-blue-600 p-4 rounded-2xl mb-6 shadow-[0_0_30px_rgba(37,99,235,0.4)]">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+<body>
+    <div class="container">
+        <!-- Pulse Timer - Top Right -->
+        <div class="box timer-box" id="pulseTimer">
+            <div class="timer-label">⏱️ מדידת דופק</div>
+            <div class="timer-display" id="pulseDisplay">15</div>
+            <div class="timer-instruction">לחץ להתחלה</div>
         </div>
-        <h1 class="text-3xl font-bold mb-8 text-white">מערכת חובשים בשטח</h1>
-        <button onclick="initApp()" class="bg-emerald-500 hover:bg-emerald-400 text-white text-2xl font-bold py-4 px-10 rounded-full shadow-lg transition-transform transform active:scale-95">
-            היכנס למערכת
-        </button>
-    </div>
 
-    <header class="flex justify-between items-center p-3 bg-slate-800 border-b border-slate-700 shadow-md z-10">
-        <div class="font-bold text-xl text-blue-400">MEDIC<span class="text-white">PRO</span></div>
-        <button onclick="resetPatient()" class="bg-red-500/20 text-red-400 border border-red-500/50 px-4 py-1.5 rounded-lg font-bold text-sm flex items-center gap-2 active:bg-red-500 active:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-            מטופל חדש (אפס נתונים)
-        </button>
-    </header>
+        <!-- Breathing Timer - Top Left -->
+        <div class="box timer-box" id="breathingTimer">
+            <div class="timer-label">🫁 מדידת נשימה</div>
+            <div class="timer-display" id="breathingDisplay">30</div>
+            <div class="timer-instruction">לחץ להתחלה</div>
+        </div>
 
-    <main class="flex-1 p-2 grid grid-cols-2 grid-rows-2 gap-2">
-        
-        <div class="bg-slate-800 rounded-2xl p-4 flex flex-col items-center relative border border-slate-700 shadow-sm">
-            <div id="pulse-alert" class="hidden absolute top-2 w-[90%] py-1 rounded-md text-center text-white font-bold text-sm alert-blink z-10">
-                שים לב - סדיר ונימוש?
+        <!-- Notes - Bottom Right -->
+        <div class="box notes-box">
+            <div class="notes-header">
+                <span class="notes-title">📝 הערות ומדדים</span>
+                <button class="clear-btn" id="clearNotes">נקה</button>
             </div>
-            <h2 class="text-slate-400 font-semibold mt-4">דופק (15 ש')</h2>
-            <div id="display-15" class="timer-num text-7xl font-extrabold text-white my-auto tracking-tighter">15</div>
-            <button id="btn-15" onclick="toggleTimer(15)" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl shadow-md active:bg-emerald-700 text-lg transition-colors">
-                התחל
+            <textarea class="notes-textarea" id="notesArea" placeholder="תרופות, מדדים, הערות כלליות..."></textarea>
+        </div>
+
+        <!-- Tools - Bottom Left -->
+        <div class="box tools-box">
+            <button class="tool-btn flashlight" id="flashlightBtn">
+                <span class="icon">🔦</span>
+                <span>פנס</span>
             </button>
-        </div>
-
-        <div class="bg-slate-800 rounded-2xl p-4 flex flex-col items-center relative border border-slate-700 shadow-sm">
-            <h2 class="text-slate-400 font-semibold mt-4">נשימות (30 ש')</h2>
-            <div id="display-30" class="timer-num text-7xl font-extrabold text-white my-auto tracking-tighter">30</div>
-            <button id="btn-30" onclick="toggleTimer(30)" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-md active:bg-blue-700 text-lg transition-colors">
-                התחל
+            <button class="tool-btn camera" id="cameraBtn">
+                <span class="icon">📷</span>
+                <span>מצלמה</span>
             </button>
-        </div>
-
-        <div class="bg-slate-800 rounded-2xl p-2 flex flex-col border border-slate-700 shadow-sm relative">
-            <h2 class="text-slate-400 font-semibold text-center mb-1 text-sm">מדדים והערות</h2>
-            <textarea id="medic-notes" class="flex-1 w-full bg-slate-900/50 text-white rounded-xl p-3 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none resize-none" placeholder="הקלד כאן..."></textarea>
-        </div>
-
-        <div class="bg-slate-800 rounded-2xl p-2 flex flex-col gap-2 border border-slate-700 shadow-sm justify-between">
-            
-            <div class="flex gap-2 h-1/2">
-                <button onclick="document.getElementById('camera-input').click()" class="flex-1 bg-slate-700 rounded-xl flex flex-col items-center justify-center gap-1 active:bg-slate-600 transition-colors">
-                    <span class="text-2xl">📸</span>
-                    <span class="text-xs font-bold text-slate-300">צלם מוניטור</span>
-                </button>
-                <input type="file" accept="image/*" capture="environment" id="camera-input" class="hidden">
-                
-                <button onclick="openGallery()" class="flex-1 bg-slate-700 rounded-xl flex flex-col items-center justify-center gap-1 active:bg-slate-600 transition-colors relative">
-                    <span class="text-2xl">🖼️</span>
-                    <span class="text-xs font-bold text-slate-300">שמורות</span>
-                    <span id="gallery-badge" class="absolute top-2 right-2 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full hidden">0</span>
-                </button>
-            </div>
-
-            <div class="flex gap-2 h-1/2">
-                 <button id="flashlight-btn" onclick="toggleFlashlight()" class="flex-1 bg-slate-700 rounded-xl flex flex-col items-center justify-center gap-1 active:bg-slate-600 transition-colors">
-                    <span class="text-2xl">🔦</span>
-                    <span class="text-xs font-bold text-slate-300">פנס</span>
-                </button>
-
-                <div class="flex-1 bg-slate-900 rounded-xl flex flex-col items-center justify-center p-1 border border-slate-700">
-                    <div class="flex items-center justify-between w-full px-1 mb-1">
-                        <button onclick="changeBPM(-5)" class="bg-slate-700 text-white w-6 h-6 rounded-full font-bold flex items-center justify-center">-</button>
-                        <span id="bpm-val" class="font-bold text-sm text-blue-400">100</span>
-                        <button onclick="changeBPM(5)" class="bg-slate-700 text-white w-6 h-6 rounded-full font-bold flex items-center justify-center">+</button>
-                    </div>
-                    <button id="metro-btn" onclick="toggleMetronome()" class="w-full bg-slate-700 text-white text-xs font-bold py-1.5 rounded-lg active:bg-slate-600">
-                        הפעל מטרונום
-                    </button>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <div id="calc-modal" class="hidden absolute inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-slate-800 rounded-3xl p-5 w-full max-w-sm border border-slate-700 shadow-2xl">
-            <div class="flex justify-between items-center mb-4">
-                <h2 id="calc-title" class="text-xl font-bold text-emerald-400">חישוב מדדים</h2>
-                <button onclick="closeCalc()" class="text-slate-400 hover:text-white text-3xl leading-none">&times;</button>
-            </div>
-            <div id="calc-display" class="bg-slate-900 text-white text-4xl font-bold p-4 rounded-xl mb-4 min-h-[80px] text-left overflow-x-auto tracking-wider border border-slate-700"></div>
-            
-            <div class="grid grid-cols-4 gap-3" dir="ltr">
-                <button onclick="calcInput('7')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">7</button>
-                <button onclick="calcInput('8')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">8</button>
-                <button onclick="calcInput('9')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">9</button>
-                <button onclick="calcInput('/')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">÷</button>
-                
-                <button onclick="calcInput('4')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">4</button>
-                <button onclick="calcInput('5')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">5</button>
-                <button onclick="calcInput('6')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">6</button>
-                <button onclick="calcInput('*')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">×</button>
-                
-                <button onclick="calcInput('1')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">1</button>
-                <button onclick="calcInput('2')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">2</button>
-                <button onclick="calcInput('3')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">3</button>
-                <button onclick="calcInput('-')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">-</button>
-                
-                <button onclick="calcInput('C')" class="bg-red-500 active:bg-red-400 text-white text-xl font-bold py-4 rounded-xl shadow-sm">C</button>
-                <button onclick="calcInput('0')" class="bg-slate-700 active:bg-slate-600 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">0</button>
-                <button onclick="calcInput('=')" class="bg-emerald-500 active:bg-emerald-400 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">=</button>
-                <button onclick="calcInput('+')" class="bg-blue-600 active:bg-blue-500 text-white text-2xl font-bold py-4 rounded-xl shadow-sm">+</button>
+            <button class="tool-btn metronome" id="metronomeBtn">
+                <span class="icon">🎵</span>
+                <span>מטרונום</span>
+            </button>
+            <div class="metronome-controls" id="metronomeControls">
+                <div class="bpm-display"><span id="bpmValue">100</span> BPM</div>
+                <input type="range" class="bpm-slider" id="bpmSlider" min="40" max="180" value="100">
             </div>
         </div>
     </div>
 
-    <div id="gallery-modal" class="hidden absolute inset-0 bg-slate-900 z-50 flex flex-col p-4">
-        <div class="flex justify-between items-center mb-4">
-            <h2 class="text-xl font-bold text-white">תמונות (מטופל נוכחי)</h2>
-            <button onclick="closeGallery()" class="text-slate-400 hover:text-white text-3xl leading-none">&times;</button>
+    <!-- Alert Overlay -->
+    <div class="alert-overlay" id="alertOverlay">
+        <div class="alert-content">
+            שים לב:<br>האם סדיר או נימוש?
         </div>
-        <div id="gallery-container" class="flex-1 overflow-y-auto grid grid-cols-1 gap-4 pb-4">
-            <div id="empty-gallery" class="text-slate-500 text-center mt-10">אין תמונות שמורות</div>
+    </div>
+
+    <!-- Calculator Overlay -->
+    <div class="calculator-overlay" id="calculatorOverlay">
+        <div class="calculator">
+            <div class="calc-display" id="calcDisplay">0</div>
+            <div class="calc-buttons">
+                <button class="calc-btn clear" onclick="calcClear()">C</button>
+                <button class="calc-btn operator" onclick="calcAppend('(')">(</button>
+                <button class="calc-btn operator" onclick="calcAppend(')')">)</button>
+                <button class="calc-btn operator" onclick="calcAppend('÷')">÷</button>
+                
+                <button class="calc-btn" onclick="calcAppend('7')">7</button>
+                <button class="calc-btn" onclick="calcAppend('8')">8</button>
+                <button class="calc-btn" onclick="calcAppend('9')">9</button>
+                <button class="calc-btn operator" onclick="calcAppend('×')">×</button>
+                
+                <button class="calc-btn" onclick="calcAppend('4')">4</button>
+                <button class="calc-btn" onclick="calcAppend('5')">5</button>
+                <button class="calc-btn" onclick="calcAppend('6')">6</button>
+                <button class="calc-btn operator" onclick="calcAppend('-')">-</button>
+                
+                <button class="calc-btn" onclick="calcAppend('1')">1</button>
+                <button class="calc-btn" onclick="calcAppend('2')">2</button>
+                <button class="calc-btn" onclick="calcAppend('3')">3</button>
+                <button class="calc-btn operator" onclick="calcAppend('+')">+</button>
+                
+                <button class="calc-btn" onclick="calcAppend('0')">0</button>
+                <button class="calc-btn" onclick="calcAppend('.')">.</button>
+                <button class="calc-btn equals" onclick="calcEquals()">=</button>
+                <button class="calc-btn operator" onclick="calcBackspace()">⌫</button>
+                
+                <button class="calc-btn close" onclick="closeCalculator()">סגור</button>
+            </div>
         </div>
+    </div>
+
+    <!-- Camera Modal -->
+    <div class="camera-modal" id="cameraModal">
+        <video class="camera-video" id="cameraVideo" autoplay playsinline></video>
+        <div class="camera-controls">
+            <button class="camera-btn" onclick="closeCamera()">✕</button>
+            <button class="camera-btn capture" onclick="capturePhoto()"></button>
+            <button class="camera-btn" onclick="switchCamera()">🔄</button>
+        </div>
+        <div class="photos-grid" id="photosGrid"></div>
     </div>
 
     <script>
-        // --- אתחול ---
-        function initApp() {
-            const elem = document.documentElement;
-            if (elem.requestFullscreen) elem.requestFullscreen();
-            document.getElementById('start-screen').style.display = 'none';
-            
-            // טעינת הערות
-            const savedNotes = localStorage.getItem('medicNotes');
-            if(savedNotes) document.getElementById('medic-notes').value = savedNotes;
-        }
+        // State Management
+        let pulseTimerInterval = null;
+        let breathingTimerInterval = null;
+        let pulseSeconds = 15;
+        let breathingSeconds = 30;
+        let calcExpression = '';
+        let flashlightStream = null;
+        let cameraStream = null;
+        let facingMode = 'environment';
+        let metronomeInterval = null;
+        let metronomeAudioContext = null;
+        let capturedPhotos = [];
 
-        document.getElementById('medic-notes').addEventListener('input', e => {
+        // Load saved notes on startup
+        window.addEventListener('load', () => {
+            const savedNotes = localStorage.getItem('medicNotes');
+            if (savedNotes) {
+                document.getElementById('notesArea').value = savedNotes;
+            }
+        });
+
+        // Save notes automatically
+        document.getElementById('notesArea').addEventListener('input', (e) => {
             localStorage.setItem('medicNotes', e.target.value);
         });
 
-        // --- מטופל חדש (איפוס) ---
-        function resetPatient() {
-            if(confirm("האם למחוק את כל הנתונים, ההערות והתמונות למטופל חדש?")) {
+        // Clear notes
+        document.getElementById('clearNotes').addEventListener('click', () => {
+            if (confirm('למחוק את כל ההערות?')) {
+                document.getElementById('notesArea').value = '';
                 localStorage.removeItem('medicNotes');
-                document.getElementById('medic-notes').value = '';
-                savedImages = [];
-                updateGalleryUI();
-                if(isMetronomeOn) toggleMetronome();
-                resetTimer(15);
-                resetTimer(30);
-            }
-        }
-
-        // --- טיימרים ---
-        const timers = {
-            15: { current: 15, interval: null, isRunning: false },
-            30: { current: 30, interval: null, isRunning: false }
-        };
-
-        function toggleTimer(id) {
-            const timer = timers[id];
-            if (timer.isRunning) resetTimer(id);
-            else startTimer(id);
-        }
-
-        function startTimer(id) {
-            const timer = timers[id];
-            const display = document.getElementById(`display-${id}`);
-            const btn = document.getElementById(`btn-${id}`);
-            const alertBox = document.getElementById('pulse-alert');
-            
-            timer.isRunning = true;
-            btn.innerText = "עצור ספירה";
-            btn.classList.replace('bg-emerald-600', 'bg-red-500');
-            btn.classList.replace('bg-blue-600', 'bg-red-500');
-
-            timer.interval = setInterval(() => {
-                timer.current--;
-                display.innerText = timer.current;
-
-                // הבהוב סדיר ונימוש (בין שניה 15 ל-10 בדופק)
-                if(id === 15) {
-                    if(timer.current <= 15 && timer.current > 10) alertBox.classList.remove('hidden');
-                    else alertBox.classList.add('hidden');
-                }
-
-                if (timer.current <= 0) {
-                    resetTimer(id);
-                    // פתיחת המחשבון עם כיתוב מתאים
-                    if(id === 15) openCalc("חישוב דופק (הכפל ב-4)");
-                    if(id === 30) openCalc("חישוב נשימות (הכפל ב-2)");
-                }
-            }, 1000);
-        }
-
-        function resetTimer(id) {
-            const timer = timers[id];
-            clearInterval(timer.interval);
-            timer.isRunning = false;
-            timer.current = id;
-            document.getElementById(`display-${id}`).innerText = id;
-            const btn = document.getElementById(`btn-${id}`);
-            btn.innerText = "התחל";
-            if(id === 15) {
-                btn.classList.replace('bg-red-500', 'bg-emerald-600');
-                document.getElementById('pulse-alert').classList.add('hidden');
-            }
-            if(id === 30) btn.classList.replace('bg-red-500', 'bg-blue-600');
-        }
-
-        // --- מחשבון ---
-        let calcExpression = "";
-        const calcDisplay = document.getElementById('calc-display');
-
-        function openCalc(title) { 
-            document.getElementById('calc-title').innerText = title;
-            document.getElementById('calc-modal').classList.remove('hidden'); 
-        }
-        function closeCalc() { 
-            document.getElementById('calc-modal').classList.add('hidden'); 
-            calcExpression = ""; updateCalcDisplay(); 
-        }
-        
-        function calcInput(val) {
-            if(val === 'C') calcExpression = "";
-            else if(val === '=') {
-                try { calcExpression = String(new Function('return ' + calcExpression)()); } 
-                catch(e) { calcExpression = "Err"; }
-            }
-            else {
-                if(calcExpression === "Err") calcExpression = "";
-                calcExpression += val;
-            }
-            updateCalcDisplay();
-        }
-        function updateCalcDisplay() { calcDisplay.innerText = calcExpression || "0"; }
-
-        // --- גלריה ומצלמה ---
-        let savedImages = [];
-        
-        document.getElementById('camera-input').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if(file) {
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    savedImages.push(event.target.result);
-                    updateGalleryUI();
-                }
-                reader.readAsDataURL(file);
             }
         });
 
-        function updateGalleryUI() {
-            const badge = document.getElementById('gallery-badge');
-            if(savedImages.length > 0) {
-                badge.innerText = savedImages.length;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
-        }
-
-        function openGallery() {
-            document.getElementById('gallery-modal').classList.remove('hidden');
-            const container = document.getElementById('gallery-container');
-            const emptyTxt = document.getElementById('empty-gallery');
+        // Pulse Timer
+        document.getElementById('pulseTimer').addEventListener('click', () => {
+            if (pulseTimerInterval) return; // Already running
             
-            // ניקוי קונטיינר למעט טקסט ריק
-            container.innerHTML = '';
+            pulseSeconds = 15;
+            const display = document.getElementById('pulseDisplay');
+            display.classList.add('running');
             
-            if(savedImages.length === 0) {
-                container.appendChild(emptyTxt);
-                emptyTxt.style.display = 'block';
-            } else {
-                savedImages.forEach((imgSrc, index) => {
-                    const img = document.createElement('img');
-                    img.src = imgSrc;
-                    img.className = 'w-full rounded-xl border border-slate-700 shadow-lg';
-                    container.appendChild(img);
-                });
-            }
-        }
-
-        function closeGallery() { document.getElementById('gallery-modal').classList.add('hidden'); }
-
-        // --- מטרונום מתקדם ---
-        let audioCtx;
-        let metronomeInterval;
-        let isMetronomeOn = false;
-        let currentBPM = 100;
-
-        function playClick() {
-            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.type = 'sine'; osc.frequency.setValueAtTime(800, audioCtx.currentTime);
-            gain.gain.setValueAtTime(1, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-        }
-
-        function changeBPM(amount) {
-            currentBPM += amount;
-            if(currentBPM < 40) currentBPM = 40;
-            if(currentBPM > 180) currentBPM = 180;
-            document.getElementById('bpm-val').innerText = currentBPM;
+            // Show alert for first 5 seconds (15 to 10)
+            document.getElementById('alertOverlay').classList.add('show');
             
-            // עדכון הקצב בזמן אמת אם פועל
-            if(isMetronomeOn) {
-                clearInterval(metronomeInterval);
-                metronomeInterval = setInterval(playClick, 60000 / currentBPM);
-            }
-        }
-
-        function toggleMetronome() {
-            const btn = document.getElementById('metro-btn');
-            if(isMetronomeOn) {
-                clearInterval(metronomeInterval);
-                isMetronomeOn = false;
-                btn.innerText = "הפעל מטרונום";
-                btn.classList.replace('bg-blue-600', 'bg-slate-700');
-            } else {
-                if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-                playClick(); 
-                metronomeInterval = setInterval(playClick, 60000 / currentBPM);
-                isMetronomeOn = true;
-                btn.innerText = "עצור מטרונום";
-                btn.classList.replace('bg-slate-700', 'bg-blue-600');
-            }
-        }
-
-        // --- פנס ---
-        let track = null;
-        let isFlashlightOn = false;
-
-        async function toggleFlashlight() {
-            const btn = document.getElementById('flashlight-btn');
-            try {
-                if (!track) {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: "environment", advanced: [{ torch: true }] }
-                    });
-                    track = stream.getVideoTracks()[0];
-                }
-                isFlashlightOn = !isFlashlightOn;
-                await track.applyConstraints({ advanced: [{ torch: isFlashlightOn }] });
+            pulseTimerInterval = setInterval(() => {
+                pulseSeconds--;
+                display.textContent = pulseSeconds;
                 
-                if (isFlashlightOn) btn.classList.replace('bg-slate-700', 'bg-yellow-500');
-                else btn.classList.replace('bg-yellow-500', 'bg-slate-700');
-            } catch (err) {
-                alert("לא ניתן להדליק את הפנס (ייתכן שהדפדפן או המכשיר חוסמים זאת).");
+                if (pulseSeconds === 10) {
+                    // Hide alert after 5 seconds
+                    document.getElementById('alertOverlay').classList.remove('show');
+                }
+                
+                if (pulseSeconds === 0) {
+                    clearInterval(pulseTimerInterval);
+                    pulseTimerInterval = null;
+                    display.classList.remove('running');
+                    display.textContent = '15';
+                    
+                    // Show calculator
+                    showCalculator();
+                }
+            }, 1000);
+        });
+
+        // Breathing Timer
+        document.getElementById('breathingTimer').addEventListener('click', () => {
+            if (breathingTimerInterval) return; // Already running
+            
+            breathingSeconds = 30;
+            const display = document.getElementById('breathingDisplay');
+            display.classList.add('running');
+            
+            breathingTimerInterval = setInterval(() => {
+                breathingSeconds--;
+                display.textContent = breathingSeconds;
+                
+                if (breathingSeconds === 0) {
+                    clearInterval(breathingTimerInterval);
+                    breathingTimerInterval = null;
+                    display.classList.remove('running');
+                    display.textContent = '30';
+                    
+                    // Show calculator
+                    showCalculator();
+                }
+            }, 1000);
+        });
+
+        // Calculator Functions
+        function showCalculator() {
+            document.getElementById('calculatorOverlay').classList.add('show');
+            calcClear();
+        }
+
+        function closeCalculator() {
+            document.getElementById('calculatorOverlay').classList.remove('show');
+        }
+
+        function calcAppend(value) {
+            if (calcExpression === '0' && value !== '.') {
+                calcExpression = value;
+            } else {
+                calcExpression += value;
             }
+            document.getElementById('calcDisplay').textContent = calcExpression || '0';
+        }
+
+        function calcClear() {
+            calcExpression = '';
+            document.getElementById('calcDisplay').textContent = '0';
+        }
+
+        function calcBackspace() {
+            calcExpression = calcExpression.slice(0, -1);
+            document.getElementById('calcDisplay').textContent = calcExpression || '0';
+        }
+
+        function calcEquals() {
+            try {
+                // Replace × and ÷ with * and /
+                let expr = calcExpression.replace(/×/g, '*').replace(/÷/g, '/');
+                let result = eval(expr);
+                calcExpression = result.toString();
+                document.getElementById('calcDisplay').textContent = result;
+            } catch (e) {
+                document.getElementById('calcDisplay').textContent = 'שגיאה';
+                calcExpression = '';
+            }
+        }
+
+        // Flashlight
+        document.getElementById('flashlightBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('flashlightBtn');
+            
+            try {
+                if (!flashlightStream) {
+                    // Turn on flashlight
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'environment' }
+                    });
+                    
+                    const track = stream.getVideoTracks()[0];
+                    const capabilities = track.getCapabilities();
+                    
+                    if (capabilities.torch) {
+                        await track.applyConstraints({
+                            advanced: [{ torch: true }]
+                        });
+                        flashlightStream = stream;
+                        btn.classList.add('active');
+                    } else {
+                        alert('הפנס לא נתמך במכשיר זה');
+                        stream.getTracks().forEach(track => track.stop());
+                    }
+                } else {
+                    // Turn off flashlight
+                    flashlightStream.getTracks().forEach(track => track.stop());
+                    flashlightStream = null;
+                    btn.classList.remove('active');
+                }
+            } catch (error) {
+                alert('לא ניתן להפעיל את הפנס. אנא אפשר הרשאות מצלמה.');
+            }
+        });
+
+        // Camera
+        document.getElementById('cameraBtn').addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: facingMode }
+                });
+                
+                cameraStream = stream;
+                document.getElementById('cameraVideo').srcObject = stream;
+                document.getElementById('cameraModal').classList.add('show');
+            } catch (error) {
+                alert('לא ניתן להפעיל את המצלמה. אנא אפשר הרשאות מצלמה.');
+            }
+        });
+
+        function closeCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            document.getElementById('cameraModal').classList.remove('show');
+        }
+
+        function switchCamera() {
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            closeCamera();
+            document.getElementById('cameraBtn').click();
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            const photoUrl = canvas.toDataURL('image/jpeg');
+            capturedPhotos.push(photoUrl);
+            
+            // Add thumbnail
+            const thumb = document.createElement('img');
+            thumb.src = photoUrl;
+            thumb.className = 'photo-thumb';
+            thumb.onclick = () => {
+                // Open photo in new tab
+                window.open(photoUrl);
+            };
+            document.getElementById('photosGrid').appendChild(thumb);
+            
+            // Visual feedback
+            video.style.filter = 'brightness(1.5)';
+            setTimeout(() => {
+                video.style.filter = 'brightness(1)';
+            }, 100);
+        }
+
+        // Metronome
+        document.getElementById('metronomeBtn').addEventListener('click', () => {
+            const btn = document.getElementById('metronomeBtn');
+            const controls = document.getElementById('metronomeControls');
+            
+            if (!metronomeInterval) {
+                // Start metronome
+                startMetronome();
+                btn.classList.add('active');
+                controls.classList.add('show');
+            } else {
+                // Stop metronome
+                stopMetronome();
+                btn.classList.remove('active');
+                controls.classList.remove('show');
+            }
+        });
+
+        document.getElementById('bpmSlider').addEventListener('input', (e) => {
+            document.getElementById('bpmValue').textContent = e.target.value;
+            if (metronomeInterval) {
+                stopMetronome();
+                startMetronome();
+            }
+        });
+
+        function startMetronome() {
+            const bpm = parseInt(document.getElementById('bpmSlider').value);
+            const interval = 60000 / bpm;
+            
+            // Initialize audio context
+            if (!metronomeAudioContext) {
+                metronomeAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            playMetronomeSound();
+            metronomeInterval = setInterval(() => {
+                playMetronomeSound();
+            }, interval);
+        }
+
+        function stopMetronome() {
+            if (metronomeInterval) {
+                clearInterval(metronomeInterval);
+                metronomeInterval = null;
+            }
+        }
+
+        function playMetronomeSound() {
+            if (!metronomeAudioContext) return;
+            
+            const oscillator = metronomeAudioContext.createOscillator();
+            const gainNode = metronomeAudioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(metronomeAudioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, metronomeAudioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, metronomeAudioContext.currentTime + 0.1);
+            
+            oscillator.start(metronomeAudioContext.currentTime);
+            oscillator.stop(metronomeAudioContext.currentTime + 0.1);
+        }
+
+        // Prevent accidental zoom
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript,');
         }
     </script>
 </body>
